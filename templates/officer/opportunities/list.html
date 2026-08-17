@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Opportunity Management — Placement Cell{% endblock %}
+{% block header_title %}Recruitment Opportunities Manager{% endblock %}
+{% block header_subtitle %}Create job drives, define eligibility parameters, and track eligible student pools{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8">
+    
+    <!-- Top Action Bar -->
+    <div class="glass-card rounded-3xl p-6 bg-white/95 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <form method="get" class="flex flex-1 items-center gap-3 w-full sm:w-auto">
+            <div class="relative flex-1">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </div>
+                <input type="text" name="q" value="{{ query }}" placeholder="Search role title, company, or location..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500 text-xs">
+            </div>
+
+            <select name="status" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs focus:ring-2 focus:ring-indigo-500">
+                <option value="">All Statuses</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active & Open</option>
+                <option value="closed" {% if status_filter == 'closed' %}selected{% endif %}>Closed</option>
+                <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Drafts</option>
+            </select>
+        </form>
+
+        <a href="{% url 'opportunities:officer_create' %}" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> Create New Opportunity
+        </a>
+    </div>
+
+    <!-- Opportunities List (Section 9) -->
+    <div class="space-y-4">
+        {% for item in opp_list %}
+        <div class="glass-card rounded-3xl p-6 bg-white/95 border hover:border-indigo-300 transition-all flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            
+            <div class="flex items-start gap-4 min-w-0">
+                <img src="{{ item.opp.company.logo_url }}" class="w-14 h-14 rounded-2xl object-cover ring-2 ring-slate-100 shrink-0">
+                <div class="space-y-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ item.opp.company.name }}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold">{{ item.opp.get_job_type_display }}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold">{{ item.opp.salary_or_stipend }}</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 truncate">
+                        <a href="{% url 'opportunities:officer_detail' slug=item.opp.slug %}" class="hover:text-indigo-600 transition-colors">
+                            {{ item.opp.title }}
+                        </a>
+                    </h3>
+                    <div class="text-xs text-slate-500 flex items-center gap-3">
+                        <span>Min CGPA: <strong class="text-slate-800">{{ item.opp.min_cgpa }}</strong></span>
+                        <span>•</span>
+                        <span>Deadline: {{ item.opp.application_deadline|date:"d M Y, h:i A" }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle: Eligible Candidates vs Applied Pool (Section 3) -->
+            <div class="flex items-center gap-4 w-full lg:w-auto font-mono">
+                <div class="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-center flex-1 lg:flex-initial">
+                    <div class="text-[10px] text-indigo-600 font-bold uppercase font-sans">Eligible Students</div>
+                    <div class="text-xl font-black text-indigo-900 mt-0.5">{{ item.eligible_count }}</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center flex-1 lg:flex-initial">
+                    <div class="text-[10px] text-slate-400 font-bold uppercase font-sans">Applications</div>
+                    <div class="text-xl font-black text-slate-900 mt-0.5">{{ item.apps_count }}</div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-2 shrink-0 self-end lg:self-center">
+                <a href="{% url 'opportunities:officer_candidates' slug=item.opp.slug %}" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors">
+                    Candidate Roster
+                </a>
+                <a href="{% url 'opportunities:officer_edit' slug=item.opp.slug %}" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition-colors">
+                    Edit
+                </a>
+                <a href="{% url 'opportunities:officer_detail' slug=item.opp.slug %}" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-bold text-xs transition-colors">
+                    Details
+                </a>
+            </div>
+
+        </div>
+        {% empty %}
+        <div class="p-12 text-center text-slate-400 glass-card rounded-3xl bg-white">
+            No opportunities found.
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

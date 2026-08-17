@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Applications Pipeline — Placement Cell{% endblock %}
+{% block header_title %}Applications Pipeline Manager{% endblock %}
+{% block header_subtitle %}Manage candidate lifecycle stages, schedule interviews, and update evaluation notes{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8">
+    
+    <!-- Filter Toolbar -->
+    <div class="glass-card rounded-3xl p-6 bg-white/95 space-y-4">
+        <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center">
+            
+            <div class="lg:col-span-2 relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </div>
+                <input type="text" name="q" value="{{ query }}" placeholder="Search student name, roll no, or role..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500 text-xs">
+            </div>
+
+            <div>
+                <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs focus:ring-2 focus:ring-indigo-500">
+                    <option value="">All Application Stages</option>
+                    {% for key, val in status_choices %}
+                    <option value="{{ key }}" {% if status_filter == key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <select name="dept" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs focus:ring-2 focus:ring-indigo-500">
+                    <option value="">All Departments</option>
+                    {% for d in departments %}
+                    <option value="{{ d.code }}" {% if dept_filter == d.code %}selected{% endif %}>{{ d.code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="submit" class="flex-1 py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow transition-all">
+                    Filter Pipeline
+                </button>
+                <a href="{% url 'applications:officer_list' %}" class="p-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Applications Table -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 bg-white/95 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="layers" class="w-5 h-5 text-indigo-600"></i> Applications Board ({{ total_count }})
+            </h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase">
+                        <th class="py-3 px-4">Student</th>
+                        <th class="py-3 px-4">Branch & CGPA</th>
+                        <th class="py-3 px-4">Opportunity</th>
+                        <th class="py-3 px-4">Current Stage</th>
+                        <th class="py-3 px-4">Resume</th>
+                        <th class="py-3 px-4">Submitted</th>
+                        <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-medium">
+                    {% for app in applications %}
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-900">{{ app.student.user.full_name }}</div>
+                            <div class="text-[11px] text-slate-400 font-mono">{{ app.student.roll_number }}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-800">{{ app.student.department.code }}</div>
+                            <div class="font-mono text-[11px] text-slate-500">CGPA {{ app.student.cgpa }}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-900">{{ app.opportunity.title }}</div>
+                            <div class="text-[11px] text-slate-400">{{ app.opportunity.company.name }}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {% if app.status == 'SELECTED' %}bg-emerald-100 text-emerald-800{% elif app.status == 'REJECTED' %}bg-rose-100 text-rose-800{% else %}bg-indigo-100 text-indigo-800{% endif %}">
+                                {{ app.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            {% if app.resume_used %}
+                            <a href="{% url 'students:download_resume' pk=app.resume_used.pk %}" class="text-indigo-600 hover:underline flex items-center gap-1 font-semibold">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF
+                            </a>
+                            {% else %}
+                            <span class="text-slate-400">Profile</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-slate-500">{{ app.applied_at|date:"d M Y" }}</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <a href="{% url 'applications:officer_detail' pk=app.pk %}" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-bold text-xs transition-colors">
+                                Update Stage
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400">No applications match your filter criteria.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

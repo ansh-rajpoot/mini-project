@@ -1,0 +1,417 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Placement Analytics — CampusTrack{% endblock %}
+{% block header_title %}Recruitment Analytics{% endblock %}
+{% block header_subtitle %}Department performance benchmarks, hiring metrics, and verified placements{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+    
+    <!-- Top Filter Bar -->
+    <div class="rounded-2xl p-4 bg-white border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Placement Statistics Overview</span>
+        </div>
+
+        <form method="get" class="flex flex-wrap items-center gap-3">
+            <div>
+                <select name="batch" onchange="this.form.submit()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-blue-600">
+                    <option value="">All Batches</option>
+                    {% for b in batches %}
+                    <option value="{{ b.id }}" {% if selected_batch == b.id|stringformat:"i" %}selected{% endif %}>{{ b.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <select name="dept" onchange="this.form.submit()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-blue-600">
+                    <option value="">All Departments</option>
+                    {% for d in departments %}
+                    <option value="{{ d.id }}" {% if selected_dept == d.id|stringformat:"i" %}selected{% endif %}>{{ d.code }} - {{ d.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <a href="{% url 'placements:officer_list' %}?export=csv" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm transition-colors">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+            </a>
+        </form>
+    </div>
+
+    <!-- 8 KPI Metric Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        
+        <!-- Total Students -->
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-slate-800 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider">Total Students</span>
+                <i data-lucide="users" class="w-4 h-4 text-slate-500"></i>
+            </div>
+            <div class="text-2xl font-bold text-slate-900 font-mono">{{ metrics.total_students }}</div>
+            <div class="text-[11px] text-slate-500 mt-1">Enrolled candidate pool</div>
+        </div>
+
+        <!-- Placed Students -->
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-emerald-600 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-emerald-700 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider">Placed Students</span>
+                <i data-lucide="award" class="w-4 h-4 text-emerald-600"></i>
+            </div>
+            <div class="text-2xl font-bold text-emerald-700 font-mono">{{ metrics.placed_students }}</div>
+            <div class="text-[11px] text-emerald-600 font-medium mt-1">{{ metrics.placement_rate }}% placement rate</div>
+        </div>
+
+        <!-- Seeking Placement -->
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-amber-500 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-amber-700 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider">Seeking Offers</span>
+                <i data-lucide="user-search" class="w-4 h-4 text-amber-600"></i>
+            </div>
+            <div class="text-2xl font-bold text-amber-700 font-mono">{{ metrics.seeking_students }}</div>
+            <div class="text-[11px] text-amber-600 mt-1">Actively participating</div>
+        </div>
+
+        <!-- Internships -->
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-blue-600 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-blue-700 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider">Internships</span>
+                <i data-lucide="briefcase" class="w-4 h-4 text-blue-600"></i>
+            </div>
+            <div class="text-2xl font-bold text-blue-700 font-mono">{{ metrics.interning_students }}</div>
+            <div class="text-[11px] text-blue-600 mt-1">Active intern hires</div>
+        </div>
+
+        <!-- Placement Target Progress Card -->
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-blue-700 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-blue-700 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider">Rate vs Target</span>
+                <i data-lucide="target" class="w-4 h-4 text-blue-600"></i>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <span class="text-2xl font-bold text-slate-900 font-mono">{{ metrics.placement_rate }}%</span>
+                <span class="text-xs text-slate-400 font-medium">/ Target {{ metrics.target_rate }}%</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
+                <div class="h-full bg-blue-600 rounded-full" style="width: {{ metrics.progress_toward_target }}%"></div>
+            </div>
+        </div>
+
+        <!-- Active Companies -->
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-slate-700 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-slate-600 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider">Active Recruiters</span>
+                <i data-lucide="building-2" class="w-4 h-4 text-slate-600"></i>
+            </div>
+            <div class="text-2xl font-bold text-slate-900 font-mono">{{ metrics.active_companies }}</div>
+            <div class="text-[11px] text-slate-500 mt-1">Registered companies</div>
+        </div>
+
+        <!-- Average Package -->
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-teal-600 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-teal-700 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider">Average CTC</span>
+                <i data-lucide="trending-up" class="w-4 h-4 text-teal-600"></i>
+            </div>
+            <div class="text-2xl font-bold text-slate-900 font-mono">₹{{ metrics.avg_package }} <span class="text-xs font-semibold text-slate-500">LPA</span></div>
+            <div class="text-[11px] text-teal-700 mt-1">Verified offers</div>
+        </div>
+
+        <!-- Highest Package -->
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-indigo-600 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-indigo-700 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider">Highest CTC</span>
+                <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+            </div>
+            <div class="text-2xl font-bold text-slate-900 font-mono">₹{{ metrics.highest_package }} <span class="text-xs font-semibold text-slate-500">LPA</span></div>
+            <div class="text-[11px] text-indigo-700 mt-1">Top offer on campus</div>
+        </div>
+
+    </div>
+
+    <!-- Chart.js Visualizations Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Chart 1: Placement % by Department -->
+        <div class="rounded-2xl p-6 bg-white border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="bar-chart-2" class="w-4 h-4 text-blue-600"></i> Placement Rate by Department (%)
+                    </h3>
+                    <p class="text-xs text-slate-500">Engineering disciplines breakdown</p>
+                </div>
+            </div>
+            <div class="h-64 relative">
+                <canvas id="deptPlacementChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 2: Placement Trend Over Batches -->
+        <div class="rounded-2xl p-6 bg-white border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="trending-up" class="w-4 h-4 text-blue-600"></i> Batch Hiring & Package Trend
+                    </h3>
+                    <p class="text-xs text-slate-500">Year-over-year placement progress</p>
+                </div>
+            </div>
+            <div class="h-64 relative">
+                <canvas id="batchTrendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 3: Candidate Status Distribution -->
+        <div class="rounded-2xl p-6 bg-white border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-600"></i> Candidate Pool Status
+                    </h3>
+                    <p class="text-xs text-slate-500">Placed vs Interning vs Seeking</p>
+                </div>
+            </div>
+            <div class="h-64 relative flex items-center justify-center">
+                <canvas id="statusDoughnutChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 4: Top Recruiting Companies -->
+        <div class="rounded-2xl p-6 bg-white border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="building" class="w-4 h-4 text-slate-700"></i> Top Recruiting Partners
+                    </h3>
+                    <p class="text-xs text-slate-500">Total offers per company</p>
+                </div>
+            </div>
+            <div class="h-64 relative">
+                <canvas id="recruitersChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 5: Application Conversion Funnel -->
+        <div class="rounded-2xl p-6 bg-white border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="filter" class="w-4 h-4 text-blue-600"></i> Application Funnel
+                    </h3>
+                    <p class="text-xs text-slate-500">From student applications to verified offers</p>
+                </div>
+            </div>
+            <div class="h-64 relative">
+                <canvas id="funnelChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Chart 6: In-Demand Skills Distribution -->
+        <div class="rounded-2xl p-6 bg-white border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="code" class="w-4 h-4 text-slate-700"></i> Most Requested Skills
+                    </h3>
+                    <p class="text-xs text-slate-500">Tech requirements across active drives</p>
+                </div>
+            </div>
+            <div class="h-64 relative">
+                <canvas id="skillsChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Department Ranking Table -->
+    <div class="rounded-2xl p-6 bg-white border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="award" class="w-4 h-4 text-blue-600"></i> Department Placement Leaderboard
+                </h3>
+                <p class="text-xs text-slate-500">Placement statistics by department</p>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 font-semibold uppercase">
+                        <th class="py-2.5 px-3">#</th>
+                        <th class="py-2.5 px-3">Department</th>
+                        <th class="py-2.5 px-3">Students</th>
+                        <th class="py-2.5 px-3">Placed</th>
+                        <th class="py-2.5 px-3">Placement Rate</th>
+                        <th class="py-2.5 px-3">Progress</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-medium">
+                    {% for dept in metrics.dept_rankings %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="py-3 px-3 font-mono text-slate-400">{{ forloop.counter }}</td>
+                        <td class="py-3 px-3 font-bold text-slate-900">
+                            {{ dept.code }} <span class="text-slate-400 font-normal">({{ dept.name }})</span>
+                        </td>
+                        <td class="py-3 px-3 font-mono">{{ dept.total }}</td>
+                        <td class="py-3 px-3 font-mono text-emerald-700 font-semibold">{{ dept.placed }}</td>
+                        <td class="py-3 px-3 font-mono font-bold text-blue-600">{{ dept.rate }}%</td>
+                        <td class="py-3 px-3 w-40">
+                            <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                                <div class="h-full rounded-full {% if dept.rate >= 60 %}bg-emerald-500{% elif dept.rate >= 40 %}bg-blue-600{% else %}bg-amber-500{% endif %}" style="width: {{ dept.rate }}%"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const rawData = JSON.parse('{{ chart_data_json|escapejs }}');
+
+    // Chart 1: Department Placement %
+    new Chart(document.getElementById('deptPlacementChart'), {
+        type: 'bar',
+        data: {
+            labels: rawData.department_chart.labels,
+            datasets: [{
+                label: 'Placement Rate (%)',
+                data: rawData.department_chart.rates,
+                backgroundColor: '#2563eb',
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // Chart 2: Batch Trend
+    new Chart(document.getElementById('batchTrendChart'), {
+        type: 'line',
+        data: {
+            labels: rawData.batch_chart.labels,
+            datasets: [
+                {
+                    label: 'Students Placed',
+                    data: rawData.batch_chart.placed,
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.08)',
+                    fill: true,
+                    tension: 0.3,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Avg Package (LPA)',
+                    data: rawData.batch_chart.avg_packages,
+                    borderColor: '#10b981',
+                    backgroundColor: 'transparent',
+                    borderDash: [4, 4],
+                    tension: 0.3,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { position: 'left', beginAtZero: true, title: { display: true, text: 'Placed Students' } },
+                y1: { position: 'right', beginAtZero: true, title: { display: true, text: 'Avg LPA (₹)' }, grid: { drawOnChartArea: false } }
+            }
+        }
+    });
+
+    // Chart 3: Status Distribution
+    new Chart(document.getElementById('statusDoughnutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: rawData.status_chart.labels,
+            datasets: [{
+                data: rawData.status_chart.values,
+                backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#94a3b8'],
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+            },
+            cutout: '70%'
+        }
+    });
+
+    // Chart 4: Top Recruiters
+    new Chart(document.getElementById('recruitersChart'), {
+        type: 'bar',
+        data: {
+            labels: rawData.recruiters_chart.labels,
+            datasets: [{
+                label: 'Offers Made',
+                data: rawData.recruiters_chart.hires,
+                backgroundColor: '#3b82f6',
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // Chart 5: Application Funnel
+    new Chart(document.getElementById('funnelChart'), {
+        type: 'bar',
+        data: {
+            labels: rawData.funnel_chart.labels,
+            datasets: [{
+                label: 'Candidates',
+                data: rawData.funnel_chart.values,
+                backgroundColor: ['#64748b', '#475569', '#3b82f6', '#0284c7', '#10b981'],
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // Chart 6: Skills Demand
+    new Chart(document.getElementById('skillsChart'), {
+        type: 'bar',
+        data: {
+            labels: rawData.skills_chart.labels,
+            datasets: [{
+                label: 'Demanded in Postings',
+                data: rawData.skills_chart.values,
+                backgroundColor: '#475569',
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: { legend: { display: false } }
+        }
+    });
+});
+</script>
+{% endblock %}

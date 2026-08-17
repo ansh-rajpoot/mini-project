@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Application: {{ application.opportunity.title }} — CampusTrack{% endblock %}
+{% block header_title %}Application Timeline{% endblock %}
+{% block header_subtitle %}{{ application.opportunity.company.name }} • {{ application.opportunity.title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8">
+    
+    <!-- Top Opportunity Header Card -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 bg-white/95 relative overflow-hidden space-y-6">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            <div class="flex items-center gap-5">
+                <img src="{{ application.opportunity.company.logo_url }}" class="w-16 h-16 rounded-2xl object-cover ring-2 ring-slate-100 shadow-sm">
+                <div>
+                    <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ application.opportunity.company.name }}</div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">{{ application.opportunity.title }}</h2>
+                    <div class="text-xs text-slate-500 mt-1">
+                        Applied on {{ application.applied_at|date:"d F Y, h:i A" }} • {{ application.opportunity.salary_or_stipend }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span class="px-4 py-1.5 rounded-full text-xs font-extrabold {% if application.status == 'SELECTED' %}bg-emerald-100 text-emerald-800{% elif application.status == 'REJECTED' %}bg-rose-100 text-rose-800{% elif application.status == 'WITHDRAWN' %}bg-slate-200 text-slate-700{% else %}bg-indigo-100 text-indigo-800{% endif %}">
+                    Status: {{ application.get_status_display }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Visual Stepper Pipeline Bar (Section 5) -->
+        <div class="py-6">
+            <div class="relative flex items-center justify-between">
+                {% for stage in stages %}
+                <div class="flex flex-col items-center relative z-10 flex-1">
+                    
+                    <!-- Circle node -->
+                    <div class="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-xs transition-all {% if forloop.counter < current_index %}bg-emerald-500 text-white shadow-md shadow-emerald-500/20{% elif forloop.counter == current_index %}bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 ring-4 ring-indigo-100 animate-live{% else %}bg-slate-100 text-slate-400 border border-slate-200{% endif %}">
+                        {% if forloop.counter < current_index %}
+                        <i data-lucide="check" class="w-5 h-5"></i>
+                        {% else %}
+                        {{ forloop.counter }}
+                        {% endif %}
+                    </div>
+
+                    <!-- Label -->
+                    <div class="text-center mt-3">
+                        <div class="text-xs font-bold {% if forloop.counter == current_index %}text-indigo-600{% elif forloop.counter < current_index %}text-slate-900{% else %}text-slate-400{% endif %}">
+                            {{ stage.label }}
+                        </div>
+                        <div class="text-[10px] text-slate-400 hidden sm:block max-w-[100px] mt-0.5">{{ stage.desc }}</div>
+                    </div>
+                </div>
+
+                <!-- Stepper connector line (except after last item) -->
+                {% if not forloop.last %}
+                <div class="hidden sm:block h-1 flex-1 -mt-8 {% if forloop.counter < current_index %}bg-emerald-500{% else %}bg-slate-200{% endif %}"></div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Scheduled Interview Details & Feedback -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- Left: Actionable Updates & Interview Notice -->
+        <div class="lg:col-span-2 space-y-6">
+            
+            {% if application.interview_scheduled_at %}
+            <!-- Interview Scheduled Alert Card -->
+            <div class="rounded-2xl p-5 bg-slate-900 text-white space-y-3 shadow-sm">
+                <div class="flex items-center gap-2.5 text-blue-400">
+                    <i data-lucide="calendar-check" class="w-5 h-5"></i>
+                    <h3 class="text-sm font-bold">Interview Scheduled</h3>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60">
+                        <div class="text-slate-400 text-[11px]">Date & Time:</div>
+                        <div class="text-sm font-bold text-white mt-0.5">{{ application.interview_scheduled_at|date:"d M Y, h:i A" }}</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60">
+                        <div class="text-slate-400 text-[11px]">Venue / Online Link:</div>
+                        <div class="text-sm font-bold text-blue-400 mt-0.5 truncate">{{ application.interview_link_or_venue|default:"Placement Cell Boardroom" }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Stage Notes from Placement Cell -->
+            <div class="glass-card rounded-3xl p-6 sm:p-7 bg-white/95 space-y-3">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="message-square" class="w-5 h-5 text-indigo-600"></i> Placement Cell Feedback & Remarks
+                </h3>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-700 leading-relaxed font-medium">
+                    {{ application.stage_notes|default:"Your application is actively progressing through the recruitment screening rounds. Continue to prepare your domain concepts and coding aptitude." }}
+                </div>
+            </div>
+
+            <!-- Application Timeline History -->
+            <div class="glass-card rounded-3xl p-6 sm:p-7 bg-white/95 space-y-5">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="history" class="w-5 h-5 text-indigo-600"></i> Lifecycle History
+                </h3>
+
+                <div class="relative pl-6 border-l-2 border-slate-200 space-y-6 ml-3">
+                    {% for event in timeline %}
+                    <div class="relative">
+                        <!-- Dot -->
+                        <div class="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-indigo-600 ring-4 ring-indigo-50"></div>
+                        <div>
+                            <div class="text-xs font-bold text-slate-900">{{ event.title }}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">{{ event.note }}</div>
+                            <div class="text-[10px] text-slate-400 font-mono mt-1">{{ event.created_at|date:"d M Y, h:i A" }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Resume Used & Actions -->
+        <div class="space-y-6">
+            
+            <!-- Resume Used Card -->
+            <div class="glass-card rounded-3xl p-6 bg-white/95 space-y-4">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="file-check" class="w-4 h-4 text-indigo-600"></i> Resume Attached
+                </h3>
+                {% if application.resume_used %}
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+                    <div class="font-bold text-slate-800 truncate">{{ application.resume_used.original_filename }}</div>
+                    <a href="{% url 'students:download_resume' pk=application.resume_used.pk %}" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Download PDF
+                    </a>
+                </div>
+                {% else %}
+                <div class="text-xs text-slate-400">Standard system profile submitted.</div>
+                {% endif %}
+            </div>
+
+            <!-- Opportunity Snapshot -->
+            <div class="glass-card rounded-3xl p-6 bg-white/95 space-y-4">
+                <h3 class="text-sm font-bold text-slate-900">Opportunity Snapshot</h3>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between py-1 border-b border-slate-100">
+                        <span class="text-slate-400">Company:</span>
+                        <span class="font-bold text-slate-800">{{ application.opportunity.company.name }}</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-100">
+                        <span class="text-slate-400">Job Type:</span>
+                        <span class="font-bold text-slate-800">{{ application.opportunity.get_job_type_display }}</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-100">
+                        <span class="text-slate-400">Compensation:</span>
+                        <span class="font-bold text-emerald-700 font-mono">{{ application.opportunity.salary_or_stipend }}</span>
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <a href="{% url 'opportunities:student_detail' slug=application.opportunity.slug %}" class="text-xs font-bold text-indigo-600 hover:underline">
+                        View Full Job Post →
+                    </a>
+                </div>
+            </div>
+
+            <!-- Withdraw Application Action -->
+            {% if application.status != 'SELECTED' and application.status != 'REJECTED' and application.status != 'WITHDRAWN' %}
+            <div class="p-6 rounded-3xl border border-slate-200 bg-white space-y-3 text-center">
+                <div class="text-xs text-slate-500">Need to withdraw your submission?</div>
+                <form method="post" action="{% url 'applications:student_withdraw' pk=application.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" onclick="return confirm('Are you sure you want to withdraw this application?')" class="w-full py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors">
+                        Withdraw Application
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+
+        </div>
+
+    </div>
+</div>
+{% endblock %}

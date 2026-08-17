@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Applications — CampusTrack{% endblock %}
+{% block header_title %}Application Pipeline{% endblock %}
+{% block header_subtitle %}Track the real-time stage progress of your campus placement and internship applications{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8">
+
+    <!-- Pipeline Metric Tabs Strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <a href="{% url 'applications:student_list' %}" class="p-4 rounded-2xl border transition-all text-center {% if not status_filter %}bg-indigo-600 text-white border-indigo-600 shadow-lg shadow-indigo-600/25{% else %}bg-white border-slate-200 text-slate-700 hover:bg-slate-50{% endif %}">
+            <div class="text-xs font-semibold opacity-80 uppercase">All Submissions</div>
+            <div class="text-2xl font-black mt-1">{{ counts.total }}</div>
+        </a>
+        <a href="{% url 'applications:student_list' %}?status=APPLIED" class="p-4 rounded-2xl border transition-all text-center {% if status_filter == 'APPLIED' %}bg-indigo-600 text-white border-indigo-600 shadow-lg shadow-indigo-600/25{% else %}bg-white border-slate-200 text-slate-700 hover:bg-slate-50{% endif %}">
+            <div class="text-xs font-semibold opacity-80 uppercase">Under Review</div>
+            <div class="text-2xl font-black mt-1">{{ counts.applied }}</div>
+        </a>
+        <a href="{% url 'applications:student_list' %}?status=SHORTLISTED" class="p-4 rounded-2xl border transition-all text-center {% if status_filter == 'SHORTLISTED' %}bg-indigo-600 text-white border-indigo-600 shadow-lg shadow-indigo-600/25{% else %}bg-white border-slate-200 text-slate-700 hover:bg-slate-50{% endif %}">
+            <div class="text-xs font-semibold opacity-80 uppercase">Shortlisted</div>
+            <div class="text-2xl font-black mt-1">{{ counts.in_progress }}</div>
+        </a>
+        <a href="{% url 'applications:student_list' %}?status=SELECTED" class="p-4 rounded-2xl border transition-all text-center {% if status_filter == 'SELECTED' %}bg-emerald-600 text-white border-emerald-600 shadow-lg shadow-emerald-600/25{% else %}bg-white border-slate-200 text-slate-700 hover:bg-slate-50{% endif %}">
+            <div class="text-xs font-semibold opacity-80 uppercase">Offers Made</div>
+            <div class="text-2xl font-black mt-1">{{ counts.selected }}</div>
+        </a>
+        <a href="{% url 'applications:student_list' %}?status=REJECTED" class="p-4 rounded-2xl border transition-all text-center {% if status_filter == 'REJECTED' %}bg-slate-900 text-white border-slate-900 shadow-lg{% else %}bg-white border-slate-200 text-slate-700 hover:bg-slate-50{% endif %}">
+            <div class="text-xs font-semibold opacity-80 uppercase">Closed / Rejected</div>
+            <div class="text-2xl font-black mt-1">{{ counts.rejected }}</div>
+        </a>
+    </div>
+
+    <!-- Applications List -->
+    <div class="space-y-4">
+        {% for app in applications %}
+        <div class="glass-card rounded-3xl p-6 bg-white/95 border hover:border-indigo-300 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            
+            <!-- Left: Company, Role & Applied Date -->
+            <div class="flex items-start gap-4 min-w-0">
+                <img src="{{ app.opportunity.company.logo_url }}" alt="{{ app.opportunity.company.name }}" class="w-14 h-14 rounded-2xl object-cover ring-2 ring-slate-100 shrink-0">
+                <div class="space-y-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ app.opportunity.company.name }}</span>
+                        <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold">{{ app.opportunity.get_job_type_display }}</span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 truncate">
+                        <a href="{% url 'applications:student_detail' pk=app.pk %}" class="hover:text-indigo-600 transition-colors">
+                            {{ app.opportunity.title }}
+                        </a>
+                    </h3>
+                    <div class="text-xs text-slate-400 flex items-center gap-3">
+                        <span>Applied on {{ app.applied_at|date:"d M Y" }}</span>
+                        <span>•</span>
+                        <span class="font-mono text-indigo-600 font-bold">{{ app.opportunity.salary_or_stipend }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle: Current Stage Pill & Next Step Note -->
+            <div class="flex-1 max-w-sm w-full">
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] uppercase font-bold text-slate-400">Current Stage</span>
+                        <span class="font-bold {% if app.status == 'SELECTED' %}text-emerald-600{% elif app.status == 'REJECTED' %}text-rose-600{% else %}text-indigo-600{% endif %}">
+                            {{ app.get_status_display }}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 truncate">
+                        {{ app.stage_notes|default:"Application under review by recruiter." }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right: Action Button -->
+            <div class="shrink-0 w-full md:w-auto flex items-center justify-end gap-3">
+                <a href="{% url 'applications:student_detail' pk=app.pk %}" class="w-full md:w-auto px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-bold text-xs transition-colors text-center flex items-center justify-center gap-2">
+                    <span>Track Pipeline</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </a>
+            </div>
+
+        </div>
+        {% empty %}
+        <div class="p-12 text-center glass-card rounded-3xl bg-white text-slate-400">
+            <i data-lucide="inbox" class="w-12 h-12 mx-auto text-slate-300 mb-3"></i>
+            <h4 class="text-base font-bold text-slate-800">No applications found</h4>
+            <p class="text-xs text-slate-400 mt-1">You haven't submitted applications under this filter yet.</p>
+            <a href="{% url 'opportunities:student_list' %}" class="inline-block mt-4 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-md">
+                Browse Open Opportunities
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

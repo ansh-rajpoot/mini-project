@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Candidate: {{ student.user.full_name }} — Placement Cell{% endblock %}
+{% block header_title %}Student Profile Dossier{% endblock %}
+{% block header_subtitle %}{{ student.user.full_name }} • {{ student.roll_number }} • {{ student.department.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8">
+    
+    <!-- Top Dossier Header Card -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 bg-white/95 space-y-6">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            <div class="flex items-center gap-5">
+                <img src="{{ student.user.avatar_url }}" class="w-20 h-20 rounded-3xl object-cover ring-4 ring-indigo-50 shadow-md">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-3">
+                        <h2 class="text-2xl font-extrabold text-slate-900">{{ student.user.full_name }}</h2>
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold {% if student.placement_status == 'PLACED' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% elif student.placement_status == 'INTERNING' %}bg-blue-50 text-blue-700 border border-blue-200{% else %}bg-amber-50 text-amber-700 border border-amber-200{% endif %}">
+                            {{ student.get_placement_status_display }}
+                        </span>
+                    </div>
+                    <div class="text-sm font-semibold text-slate-500 font-mono">
+                        {{ student.roll_number }} • {{ student.department.name }} • Batch of {{ student.graduation_year }}
+                    </div>
+                    <div class="text-xs text-slate-400">
+                        {{ student.user.email }} • Phone: {{ student.user.phone|default:"Not specified" }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resume Download Button & Links -->
+            <div class="flex flex-wrap items-center gap-2">
+                {% if student.primary_resume %}
+                <a href="{% url 'students:download_resume' pk=student.primary_resume.pk %}" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Download Verified Resume
+                </a>
+                {% endif %}
+                {% if student.linkedin_url %}
+                <a href="{{ student.linkedin_url }}" target="_blank" class="p-2.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-xs font-bold transition-colors">
+                    <i data-lucide="linkedin" class="w-4 h-4"></i>
+                </a>
+                {% endif %}
+                {% if student.github_url %}
+                <a href="{{ student.github_url }}" target="_blank" class="p-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold transition-colors">
+                    <i data-lucide="github" class="w-4 h-4"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 font-mono">
+                <div class="text-xs text-slate-400 font-bold uppercase">Aggregate CGPA</div>
+                <div class="text-xl font-black text-slate-900 mt-1">{{ student.cgpa }} / 10.0</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 font-mono">
+                <div class="text-xs text-slate-400 font-bold uppercase">Active Backlogs</div>
+                <div class="text-xl font-black text-slate-900 mt-1">{{ student.active_backlogs }}</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="text-xs text-slate-400 font-bold uppercase">Profile Readiness</div>
+                <div class="text-xl font-black text-indigo-600 mt-1 font-mono">{{ completion.percentage }}%</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="text-xs text-slate-400 font-bold uppercase">Target Roles</div>
+                <div class="text-xs font-bold text-slate-800 truncate mt-1">{{ student.preferred_roles|default:"Software Engineer" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Skills, Applications, and Placements Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- Applications History -->
+        <div class="glass-card rounded-3xl p-6 sm:p-7 bg-white/95 space-y-4">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="layers" class="w-5 h-5 text-indigo-600"></i> Applications History ({{ applications.count }})
+            </h3>
+
+            <div class="space-y-3">
+                {% for app in applications %}
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-bold text-slate-900">{{ app.opportunity.title }}</div>
+                        <div class="text-[11px] text-slate-500">{{ app.opportunity.company.name }} • Applied {{ app.applied_at|date:"d M Y" }}</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {% if app.status == 'SELECTED' %}bg-emerald-100 text-emerald-800{% elif app.status == 'REJECTED' %}bg-rose-100 text-rose-800{% else %}bg-indigo-100 text-indigo-800{% endif %}">
+                        {{ app.get_status_display }}
+                    </span>
+                </div>
+                {% empty %}
+                <div class="text-xs text-slate-400 py-3">No applications submitted yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Verified Placement Records -->
+        <div class="glass-card rounded-3xl p-6 sm:p-7 bg-white/95 space-y-4">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="award" class="w-5 h-5 text-emerald-600"></i> Verified Offers & Placements
+            </h3>
+
+            <div class="space-y-3">
+                {% for plc in placements %}
+                <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold text-emerald-950">{{ plc.company.name }}</span>
+                        <span class="text-base font-black text-emerald-800 font-mono">₹{{ plc.package_lpa }} LPA</span>
+                    </div>
+                    <div class="text-xs text-emerald-800">{{ plc.role }} • Offer Date: {{ plc.offer_date|date:"d M Y" }}</div>
+                    <div class="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Verified by Placement Cell
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-xs text-slate-400 py-3">No verified placement offers recorded yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

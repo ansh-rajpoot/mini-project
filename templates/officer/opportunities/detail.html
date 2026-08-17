@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ opp.title }} — Placement Cell{% endblock %}
+{% block header_title %}Opportunity Details & Applicant Pool{% endblock %}
+{% block header_subtitle %}{{ opp.company.name }} • {{ opp.title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8">
+    
+    <!-- Top Hero Card -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 bg-white/95 space-y-6">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            <div class="flex items-center gap-5">
+                <img src="{{ opp.company.logo_url }}" class="w-16 h-16 rounded-2xl object-cover ring-2 ring-slate-100 shadow-sm">
+                <div>
+                    <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ opp.company.name }}</div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">{{ opp.title }}</h2>
+                    <div class="text-xs text-slate-500 mt-1">
+                        {{ opp.salary_or_stipend }} • {{ opp.get_job_type_display }} • {{ opp.location }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="{% url 'opportunities:officer_candidates' slug=opp.slug %}" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 transition-colors flex items-center gap-1.5">
+                    <i data-lucide="users" class="w-4 h-4"></i> Candidate Roster ({{ eligible_students_count }})
+                </a>
+                <a href="{% url 'opportunities:officer_edit' slug=opp.slug %}" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors">
+                    Edit Posting
+                </a>
+            </div>
+        </div>
+
+        <!-- Metrics Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono">
+            <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100">
+                <div class="text-xs font-semibold text-indigo-700 uppercase font-sans">Eligible Students</div>
+                <div class="text-2xl font-black text-indigo-900 mt-1">{{ eligible_students_count }}</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="text-xs font-semibold text-slate-400 uppercase font-sans">Applications Submitted</div>
+                <div class="text-2xl font-black text-slate-900 mt-1">{{ total_applications_count }}</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="text-xs font-semibold text-slate-400 uppercase font-sans">Minimum CGPA</div>
+                <div class="text-2xl font-black text-slate-900 mt-1">{{ opp.min_cgpa }}</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="text-xs font-semibold text-slate-400 uppercase font-sans">Openings</div>
+                <div class="text-2xl font-black text-slate-900 mt-1">{{ opp.openings_count }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Applicants Table -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 bg-white/95 space-y-4">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="layers" class="w-5 h-5 text-indigo-600"></i> Submitted Applications ({{ applications.count }})
+        </h3>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase">
+                        <th class="py-3 px-4">Student</th>
+                        <th class="py-3 px-4">Roll No</th>
+                        <th class="py-3 px-4">Branch</th>
+                        <th class="py-3 px-4">CGPA</th>
+                        <th class="py-3 px-4">Current Stage</th>
+                        <th class="py-3 px-4">Applied Date</th>
+                        <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-medium">
+                    {% for app in applications %}
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3.5 px-4 font-bold text-slate-900">{{ app.student.user.full_name }}</td>
+                        <td class="py-3.5 px-4 font-mono">{{ app.student.roll_number }}</td>
+                        <td class="py-3.5 px-4 font-bold text-slate-800">{{ app.student.department.code }}</td>
+                        <td class="py-3.5 px-4 font-mono font-bold">{{ app.student.cgpa }}</td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {% if app.status == 'SELECTED' %}bg-emerald-100 text-emerald-800{% elif app.status == 'REJECTED' %}bg-rose-100 text-rose-800{% else %}bg-indigo-100 text-indigo-800{% endif %}">
+                                {{ app.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono text-slate-500">{{ app.applied_at|date:"d M Y" }}</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <a href="{% url 'applications:officer_detail' pk=app.pk %}" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-bold text-xs transition-colors">
+                                Review & Update
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400">No applications received yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

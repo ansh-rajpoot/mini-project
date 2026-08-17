@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Explore Opportunities — CampusTrack{% endblock %}
+{% block header_title %}Job Opportunities{% endblock %}
+{% block header_subtitle %}Discover on-campus placements, internships, and exclusive college hiring drives{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- Search & Multi-Filters Toolbar -->
+    <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm space-y-3">
+        <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center">
+            
+            <!-- Search Query -->
+            <div class="lg:col-span-2 relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </div>
+                <input type="text" name="q" value="{{ query }}" placeholder="Search by role, company, or skills..." class="w-full pl-9 pr-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-blue-600 text-xs">
+            </div>
+
+            <!-- Job Type Filter -->
+            <div>
+                <select name="job_type" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-blue-600 text-xs">
+                    <option value="">All Job Types</option>
+                    {% for key, val in job_type_choices %}
+                    <option value="{{ key }}" {% if job_type == key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Work Mode Filter -->
+            <div>
+                <select name="work_mode" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-blue-600 text-xs">
+                    <option value="">All Work Modes</option>
+                    {% for key, val in work_mode_choices %}
+                    <option value="{{ key }}" {% if work_mode == key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Action Button & Eligible Switch -->
+            <div class="flex items-center gap-2">
+                <button type="submit" class="flex-1 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition-colors">
+                    Filter
+                </button>
+                <a href="{% url 'opportunities:student_list' %}" title="Reset Filters" class="p-2 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </a>
+            </div>
+        </form>
+
+        <!-- Sub-filter row: Eligible Only Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-600">Quick Filters:</span>
+                <a href="{% url 'opportunities:student_list' %}?job_type=INTERNSHIP" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors">
+                    Internships Only
+                </a>
+                <a href="{% url 'opportunities:student_list' %}?job_type=FULL_TIME" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors">
+                    Full-time FTE Only
+                </a>
+            </div>
+
+            <form method="get" class="flex items-center gap-2">
+                {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+                {% if job_type %}<input type="hidden" name="job_type" value="{{ job_type }}">{% endif %}
+                <label class="flex items-center gap-2 font-medium text-slate-700 cursor-pointer select-none">
+                    <input type="checkbox" name="eligible_only" value="1" {% if eligible_only %}checked{% endif %} onchange="this.form.submit()" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+                    <span class="flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 text-xs">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i> Show Eligible Opportunities Only
+                    </span>
+                </label>
+            </form>
+        </div>
+    </div>
+
+    <!-- Opportunities Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for opp in opportunities %}
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors {% if not opp.match_analysis.eligibility.is_eligible %}opacity-85 hover:opacity-100{% endif %}">
+            
+            <div>
+                <!-- Top Header: Logo, Company & Match Score -->
+                <div class="flex items-start justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-3">
+                        <img src="{{ opp.company.logo_url }}" alt="{{ opp.company.name }}" class="w-10 h-10 rounded-xl object-cover border border-slate-100 shrink-0">
+                        <div>
+                            <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{{ opp.company.name }}</div>
+                            <h4 class="text-sm font-bold text-slate-900 line-clamp-1">
+                                {{ opp.title }}
+                            </h4>
+                        </div>
+                    </div>
+
+                    <!-- Match Score Badge -->
+                    <span class="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-bold font-mono {% if opp.match_analysis.score >= 80 %}bg-emerald-50 text-emerald-700 border border-emerald-200{% elif opp.match_analysis.score >= 60 %}bg-blue-50 text-blue-700 border border-blue-200{% else %}bg-slate-100 text-slate-600{% endif %} flex items-center gap-1">
+                        {{ opp.match_analysis.score }}%
+                    </span>
+                </div>
+
+                <!-- Salary & Location Badges -->
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-semibold text-[11px] border border-emerald-100">
+                        {{ opp.salary_or_stipend }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium text-[11px] flex items-center gap-1">
+                        <i data-lucide="map-pin" class="w-3 h-3"></i> {{ opp.location }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-medium text-[11px]">
+                        {{ opp.get_job_type_display }}
+                    </span>
+                </div>
+
+                <!-- Eligibility Summary Alert Pill -->
+                <div class="mb-3 p-2.5 rounded-xl text-xs {% if opp.match_analysis.eligibility.is_eligible %}bg-emerald-50 border border-emerald-200 text-emerald-900{% else %}bg-rose-50 border border-rose-200 text-rose-900{% endif %}">
+                    <div class="flex items-center gap-1.5 font-semibold mb-0.5">
+                        {% if opp.match_analysis.eligibility.is_eligible %}
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i> Eligible
+                        {% else %}
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-rose-600 shrink-0"></i> Not Eligible
+                        {% endif %}
+                    </div>
+                    <div class="text-[11px] opacity-90 truncate">
+                        {% if opp.match_analysis.eligibility.is_eligible %}
+                            Min CGPA {{ opp.min_cgpa }} • {{ opp.eligible_departments.all|join:", "|default:"All Branches" }}
+                        {% else %}
+                            {{ opp.match_analysis.eligibility.unmet_criteria.0 }}
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Required Skills Preview -->
+                {% if opp.required_skills.exists %}
+                <div class="flex flex-wrap gap-1 mb-3">
+                    {% for sk in opp.required_skills.all|slice:":4" %}
+                    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-medium font-mono">
+                        {{ sk.name }}
+                    </span>
+                    {% endfor %}
+                    {% if opp.required_skills.count > 4 %}
+                    <span class="text-[10px] text-slate-400 font-medium self-center">+{{ opp.required_skills.count|add:"-4" }} more</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Footer: Deadline, Save Bookmark, and View Details/Apply -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="text-[11px] font-medium text-slate-400 flex items-center gap-1">
+                    <i data-lucide="clock" class="w-3 h-3"></i> {{ opp.days_left }}d left
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <a href="{% url 'opportunities:toggle_save' slug=opp.slug %}" title="Bookmark" class="p-1.5 rounded-lg border border-slate-200 {% if opp.is_saved %}text-amber-500 bg-amber-50 border-amber-200{% else %}text-slate-400 hover:text-slate-600 hover:bg-slate-50{% endif %} transition-colors">
+                        <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                    </a>
+                    
+                    {% if opp.is_applied %}
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold flex items-center gap-1">
+                        <i data-lucide="check" class="w-3 h-3"></i> Applied
+                    </span>
+                    {% else %}
+                    <a href="{% url 'opportunities:student_detail' slug=opp.slug %}" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs transition-colors">
+                        Details
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+        {% empty %}
+        <div class="col-span-full p-10 text-center rounded-2xl bg-white border border-slate-200 text-slate-400">
+            <i data-lucide="search-x" class="w-8 h-8 mx-auto text-slate-300 mb-2"></i>
+            <h4 class="text-sm font-bold text-slate-800">No opportunities match your filter</h4>
+            <p class="text-xs text-slate-400 mt-0.5">Try clearing your filters or search query.</p>
+            <a href="{% url 'opportunities:student_list' %}" class="inline-block mt-3 px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Clear Filters</a>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

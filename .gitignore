@@ -1,0 +1,50 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Django environment & local database
+.env
+.env.local
+db.sqlite3
+db.sqlite3-journal
+
+# Media uploads (user resumes, photos)
+media/resumes/
+media/profile_photos/
+media/company_logos/
+media/offer_letters/
+
+# Static files collection
+staticfiles/
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# IDE / Editor folders
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs and runtime artifacts
+*.log
+*.pid
+
+# Testing and coverage
+.coverage
+htmlcov/
+.pytest_cache/

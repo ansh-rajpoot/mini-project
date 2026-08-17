@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}System Administration — CampusTrack{% endblock %}
+{% block header_title %}System Overview{% endblock %}
+{% block header_subtitle %}Manage system users, academic branches, database tables, and system health{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- Top System Metrics Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-slate-800">
+            <div class="text-xs font-semibold text-slate-400 uppercase">Total User Accounts</div>
+            <div class="text-2xl font-bold text-slate-900 font-mono mt-1">{{ users_count }}</div>
+            <div class="text-[11px] text-slate-600 mt-1 font-medium">{{ students_count }} Students • {{ officers_count }} Officers</div>
+        </div>
+
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-blue-600">
+            <div class="text-xs font-semibold text-slate-400 uppercase">Departments</div>
+            <div class="text-2xl font-bold text-slate-900 font-mono mt-1">{{ departments.count }}</div>
+            <div class="text-[11px] text-blue-700 mt-1 font-medium">{{ batches.count }} Active Batches</div>
+        </div>
+
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-slate-700">
+            <div class="text-xs font-semibold text-slate-400 uppercase">Recruitment Drives</div>
+            <div class="text-2xl font-bold text-slate-900 font-mono mt-1">{{ opps_count }}</div>
+            <div class="text-[11px] text-slate-600 mt-1 font-medium">{{ companies_count }} Companies</div>
+        </div>
+
+        <div class="rounded-2xl p-5 bg-white border border-slate-200 shadow-sm border-l-4 border-l-emerald-600">
+            <div class="text-xs font-semibold text-slate-400 uppercase">Verified Placements</div>
+            <div class="text-2xl font-bold text-slate-900 font-mono mt-1">{{ placements_count }}</div>
+            <div class="text-[11px] text-emerald-700 mt-1 font-medium">{{ applications_count }} Applications Logged</div>
+        </div>
+    </div>
+
+    <!-- Departments & Batches Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Departments List -->
+        <div class="rounded-2xl p-6 bg-white border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="graduation-cap" class="w-4 h-4 text-blue-600"></i> Academic Departments
+                </h3>
+                <a href="/django-admin/students/department/add/" target="_blank" class="text-xs font-semibold text-blue-600 hover:underline">
+                    + Add Department
+                </a>
+            </div>
+
+            <div class="space-y-2">
+                {% for dept in departments %}
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-slate-900">{{ dept.code }} — {{ dept.name }}</div>
+                        <div class="text-[11px] text-slate-500">HOD: {{ dept.hod_name|default:"Department Head" }}</div>
+                    </div>
+                    <span class="text-xs font-mono font-semibold text-slate-600">{{ dept.students.count }} Students</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- System Administration Quick Links -->
+        <div class="rounded-2xl p-6 bg-white border border-slate-200 shadow-sm space-y-5">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="shield" class="w-4 h-4 text-slate-700"></i> Administration Tools
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <a href="/django-admin/" target="_blank" class="p-3.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition-colors flex items-center justify-between group">
+                    <div>
+                        <div class="font-semibold text-xs">Django Admin</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Database tables & auth</div>
+                    </div>
+                    <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors"></i>
+                </a>
+
+                <a href="{% url 'analytics:officer_dashboard' %}" class="p-3.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 transition-colors flex items-center justify-between group">
+                    <div>
+                        <div class="font-semibold text-xs text-slate-900">Placement Dashboard</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Live charts & statistics</div>
+                    </div>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-slate-600 group-hover:translate-x-0.5 transition-transform"></i>
+                </a>
+            </div>
+
+            <!-- Recent System User Registrations -->
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                <div class="text-xs font-semibold text-slate-700">Recent User Registrations</div>
+                <div class="space-y-1.5">
+                    {% for u in recent_users|slice:":5" %}
+                    <div class="flex items-center justify-between text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                        <div class="font-medium text-slate-900">{{ u.full_name }} <span class="text-slate-400 font-normal">({{ u.email }})</span></div>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold {% if u.role == 'STUDENT' %}bg-blue-50 text-blue-700 border border-blue-200{% elif u.role == 'OFFICER' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% else %}bg-slate-100 text-slate-700 border border-slate-200{% endif %}">
+                            {{ u.get_role_display }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

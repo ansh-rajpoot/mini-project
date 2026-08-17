@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} — Placement Cell{% endblock %}
+{% block header_title %}{{ title }}{% endblock %}
+{% block header_subtitle %}Record on-campus or off-campus verified placement offers{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+    <div class="glass-card rounded-3xl p-6 sm:p-8 bg-white/95 space-y-6">
+        <form method="post" enctype="multipart/form-data" class="space-y-6">
+            {% csrf_token %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Student *</label>
+                    {{ form.student }}
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Hiring Company *</label>
+                    {{ form.company }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Role Offered *</label>
+                    {{ form.role }}
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Package LPA (₹) *</label>
+                    {{ form.package_lpa }}
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Offer Type</label>
+                    {{ form.placement_type }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Offer Letter Date</label>
+                    {{ form.offer_date }}
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Joining Date</label>
+                    {{ form.joining_date }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Verification Status</label>
+                    {{ form.verification_status }}
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Upload Offer Letter (PDF)</label>
+                    {{ form.offer_letter }}
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Remarks / Notes</label>
+                {{ form.remarks }}
+            </div>
+
+            <div class="flex justify-end gap-3 pt-6 border-t border-slate-100">
+                <a href="{% url 'placements:officer_list' %}" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs">
+                    Cancel
+                </a>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all">
+                    Save Placement Record
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

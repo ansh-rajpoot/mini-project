@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}CampusTrack — Internship & Placement Management System{% endblock %}
+
+{% block public_content %}
+<div class="min-h-screen bg-slate-50 text-slate-800 flex flex-col selection:bg-slate-900 selection:text-white">
+    
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-slate-200 bg-white sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                    <i data-lucide="compass" class="w-4 h-4 text-white"></i>
+                </div>
+                <div class="text-lg font-bold tracking-tight text-slate-900">
+                    Campus<span class="text-blue-600">Track</span>
+                </div>
+            </a>
+
+            <div class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+                <a href="#how-it-works" class="hover:text-slate-900 transition-colors">Features</a>
+                <a href="#demo-access" class="hover:text-slate-900 transition-colors">Demo Accounts</a>
+                <a href="#recruiting-partners" class="hover:text-slate-900 transition-colors">Recruiters</a>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="{% url 'accounts:login' %}" class="px-4 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors">
+                    Sign In
+                </a>
+                <a href="{% url 'accounts:register' %}" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                    Student Register
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="pt-16 pb-20 px-6 bg-white border-b border-slate-200">
+        <div class="max-w-4xl mx-auto text-center">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-blue-200 bg-blue-50 text-blue-800 text-xs font-medium mb-6">
+                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                Official College Internship & Placement Portal
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight mb-5">
+                Centralized Recruitment Platform for Students & Placement Teams
+            </h1>
+
+            <p class="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed mb-8">
+                Streamline job postings, automatic eligibility checks, resume management, and verified placement records in one reliable institutional system.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto mb-12">
+                <a href="{% url 'accounts:login' %}?role=student" class="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition-colors flex items-center justify-center gap-2">
+                    <span>Student Login</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </a>
+                <a href="{% url 'accounts:login' %}?role=officer" class="w-full sm:w-auto px-6 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-slate-500"></i>
+                    <span>Placement Cell Portal</span>
+                </a>
+            </div>
+
+            <!-- Metrics Bar -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-6 rounded-2xl border border-slate-200 bg-slate-50 max-w-3xl mx-auto text-left">
+                <div class="p-2">
+                    <div class="text-2xl font-bold text-slate-900">{{ total_students }}+</div>
+                    <div class="text-xs font-medium text-slate-500 mt-0.5">Active Students</div>
+                </div>
+                <div class="p-2 border-l border-slate-200">
+                    <div class="text-2xl font-bold text-emerald-600">{{ placement_rate }}%</div>
+                    <div class="text-xs font-medium text-slate-500 mt-0.5">Placement Rate</div>
+                </div>
+                <div class="p-2 border-l border-slate-200">
+                    <div class="text-2xl font-bold text-slate-900">{{ companies_count }}+</div>
+                    <div class="text-xs font-medium text-slate-500 mt-0.5">Recruiting Partners</div>
+                </div>
+                <div class="p-2 border-l border-slate-200">
+                    <div class="text-2xl font-bold text-blue-600">{{ active_opps_count }}+</div>
+                    <div class="text-xs font-medium text-slate-500 mt-0.5">Open Opportunities</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Demo Accounts Access -->
+    <section id="demo-access" class="py-14 px-6 max-w-7xl mx-auto w-full">
+        <div class="mb-8">
+            <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="key-round" class="w-5 h-5 text-blue-600"></i> Quick Demo Access
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">Pre-configured accounts to test all platform features instantly (Password: <code class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-xs font-semibold">Demo12345!</code>)</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- Student Demo Card -->
+            <div class="p-6 rounded-2xl border border-slate-200 bg-white shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
+                <div>
+                    <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center mb-3">
+                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-900 mb-1">Student Portal</h3>
+                    <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                        Ansh Rajpoot (CSE, 8.8 CGPA). Explore personalized recommendations, application timelines, and resume management.
+                    </p>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700 space-y-1 mb-5">
+                        <div><span class="text-slate-400">Email:</span> student@example.com</div>
+                        <div><span class="text-slate-400">Pass:</span> Demo12345!</div>
+                    </div>
+                </div>
+                <a href="{% url 'accounts:login' %}?role=student" class="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs text-center transition-colors">
+                    Login as Student
+                </a>
+            </div>
+
+            <!-- Placement Officer Demo Card -->
+            <div class="p-6 rounded-2xl border border-slate-200 bg-white shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
+                <div>
+                    <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-900 mb-1">Placement Officer Portal</h3>
+                    <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                        Dr. Rajesh Sharma (Placement Head). Manage job drives, view recruitment analytics, screen eligible students, and verify offers.
+                    </p>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700 space-y-1 mb-5">
+                        <div><span class="text-slate-400">Email:</span> officer@example.com</div>
+                        <div><span class="text-slate-400">Pass:</span> Demo12345!</div>
+                    </div>
+                </div>
+                <a href="{% url 'accounts:login' %}?role=officer" class="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs text-center transition-colors">
+                    Login as Placement Officer
+                </a>
+            </div>
+
+            <!-- Admin Demo Card -->
+            <div class="p-6 rounded-2xl border border-slate-200 bg-white shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
+                <div>
+                    <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center mb-3">
+                        <i data-lucide="sliders" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-900 mb-1">System Administration</h3>
+                    <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                        System Admin. Configure academic departments, batches, user roles, system metrics, and access Django admin.
+                    </p>
+                    <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700 space-y-1 mb-5">
+                        <div><span class="text-slate-400">Email:</span> admin@example.com</div>
+                        <div><span class="text-slate-400">Pass:</span> Demo12345!</div>
+                    </div>
+                </div>
+                <a href="{% url 'accounts:login' %}?role=admin" class="w-full py-2 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs text-center transition-colors">
+                    Login as Administrator
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Key Modules / How It Works -->
+    <section id="how-it-works" class="py-16 px-6 bg-white border-t border-slate-200">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-2">
+                    Key Features for University Recruitment
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500">
+                    Designed to eliminate manual paperwork, enhance transparency, and give placement cells real-time insights.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Module 1 -->
+                <div class="p-6 rounded-2xl border border-slate-200 bg-slate-50">
+                    <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center mb-4">
+                        <i data-lucide="cpu" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-2">Automated Eligibility Rules</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Evaluates branch restrictions, CGPA cutoffs, maximum active backlogs, and graduation years with clear explanations for students.
+                    </p>
+                </div>
+
+                <!-- Module 2 -->
+                <div class="p-6 rounded-2xl border border-slate-200 bg-slate-50">
+                    <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center mb-4">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-2">Visual Application Pipeline</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Students track each stage—from initial submission, test shortlist, and technical rounds, to final offer verification.
+                    </p>
+                </div>
+
+                <!-- Module 3 -->
+                <div class="p-6 rounded-2xl border border-slate-200 bg-slate-50">
+                    <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center mb-4">
+                        <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mb-2">Placement Analytics & CSV Exports</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Department-wise placement statistics, package distributions, recruiter hiring numbers, and 1-click official reports.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Top Recruiters Bar -->
+    <section id="recruiting-partners" class="py-12 px-6 max-w-7xl mx-auto w-full text-center">
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-6">
+            Leading Participating Recruiters
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+            {% for c in companies %}
+            <span class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-sm">
+                {{ c.name }}
+            </span>
+            {% empty %}
+            <span class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700">Google India</span>
+            <span class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700">Microsoft</span>
+            <span class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700">Amazon</span>
+            <span class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700">Uber</span>
+            <span class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700">Goldman Sachs</span>
+            <span class="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700">Deloitte</span>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-slate-200 bg-white py-8 px-6">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div class="flex items-center gap-2 font-medium text-slate-700">
+                <span class="w-5 h-5 rounded bg-blue-600 text-white flex items-center justify-center font-bold text-[10px]">C</span>
+                CampusTrack — Internship & Placement Management System
+            </div>
+            <div class="flex items-center gap-5">
+                <a href="{% url 'accounts:login' %}?role=student" class="hover:text-slate-900 transition-colors">Student Login</a>
+                <a href="{% url 'accounts:login' %}?role=officer" class="hover:text-slate-900 transition-colors">Officer Login</a>
+                <a href="/django-admin/" class="hover:text-slate-900 transition-colors">Django Admin</a>
+            </div>
+        </div>
+    </footer>
+</div>
+{% endblock %}

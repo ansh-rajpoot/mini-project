@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ company.name }} — Company Dossier{% endblock %}
+{% block header_title %}Recruiter Dossier{% endblock %}
+{% block header_subtitle %}{{ company.name }} • {{ company.industry }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8">
+    
+    <!-- Top Company Header Card -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 bg-white/95 space-y-6">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            <div class="flex items-center gap-5">
+                <img src="{{ company.logo_url }}" alt="{{ company.name }}" class="w-20 h-20 rounded-3xl object-cover ring-4 ring-indigo-50 shadow-md">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-3">
+                        <h2 class="text-2xl font-extrabold text-slate-900">{{ company.name }}</h2>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
+                            {{ company.get_tier_display }}
+                        </span>
+                    </div>
+                    <div class="text-xs text-slate-400">
+                        {{ company.industry }} • {{ company.headquarters|default:"Headquarters" }}
+                    </div>
+                    <div class="text-xs text-slate-500 pt-1">
+                        HR Contact: <span class="font-bold text-slate-700">{{ company.contact_person|default:"Recruitment Team" }}</span> ({{ company.contact_email|default:"N/A" }})
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="{% url 'companies:officer_edit' slug=company.slug %}" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-colors">
+                    Edit Company
+                </a>
+                <a href="{% url 'opportunities:officer_create' %}?company={{ company.id }}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Post New Role
+                </a>
+            </div>
+        </div>
+
+        <!-- Hiring Stats Grid (Section 8) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono">
+            <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-100">
+                <div class="text-xs font-semibold text-indigo-700 uppercase font-sans">Active Job Postings</div>
+                <div class="text-2xl font-black text-indigo-900 mt-1">{{ stats.active_opportunities }}</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="text-xs font-semibold text-slate-400 uppercase font-sans">Students Selected</div>
+                <div class="text-2xl font-black text-slate-900 mt-1">{{ stats.students_placed }}</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                <div class="text-xs font-semibold text-slate-400 uppercase font-sans">Average CTC</div>
+                <div class="text-2xl font-black text-slate-900 mt-1">₹{{ stats.avg_package }} LPA</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100">
+                <div class="text-xs font-semibold text-emerald-700 uppercase font-sans">Highest CTC</div>
+                <div class="text-2xl font-black text-emerald-800 mt-1">₹{{ stats.highest_package }} LPA</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Opportunities & Past Hires Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- Active Opportunities -->
+        <div class="glass-card rounded-3xl p-6 sm:p-7 bg-white/95 space-y-4">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="briefcase" class="w-5 h-5 text-indigo-600"></i> Job Postings ({{ opportunities.count }})
+            </h3>
+
+            <div class="space-y-3">
+                {% for opp in opportunities %}
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
+                    <div>
+                        <a href="{% url 'opportunities:officer_detail' slug=opp.slug %}" class="text-xs font-bold text-slate-900 hover:text-indigo-600 block">
+                            {{ opp.title }}
+                        </a>
+                        <div class="text-[11px] text-slate-500 mt-0.5">
+                            {{ opp.salary_or_stipend }} • Deadline: {{ opp.application_deadline|date:"d M Y" }}
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {% if opp.is_active %}bg-emerald-100 text-emerald-800{% else %}bg-slate-200 text-slate-700{% endif %}">
+                        {% if opp.is_active %}Active{% else %}Closed{% endif %}
+                    </span>
+                </div>
+                {% empty %}
+                <div class="text-xs text-slate-400 py-3">No opportunities posted for this company yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Hired Students Records -->
+        <div class="glass-card rounded-3xl p-6 sm:p-7 bg-white/95 space-y-4">
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="award" class="w-5 h-5 text-emerald-600"></i> Selected Candidates ({{ placements.count }})
+            </h3>
+
+            <div class="space-y-3">
+                {% for plc in placements %}
+                <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-bold text-emerald-950">{{ plc.student.user.full_name }} ({{ plc.student.department.code }})</div>
+                        <div class="text-[11px] text-emerald-800">{{ plc.role }} • Offer Date: {{ plc.offer_date|date:"d M Y" }}</div>
+                    </div>
+                    <span class="font-mono text-sm font-black text-emerald-800">₹{{ plc.package_lpa }} LPA</span>
+                </div>
+                {% empty %}
+                <div class="text-xs text-slate-400 py-3">No verified placements yet for this company.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
