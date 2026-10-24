@@ -97,91 +97,40 @@ class SmartRecommendationService:
         """
         Calculates a weighted multi-factor match score (0-100%) between a student and an opportunity.
         """
-        eligibility = OpportunityEligibilityService.check_eligibility(student, opportunity)
+        job_match = JobProfileMatchService.calculate_job_match(student, opportunity)
+        eligibility = job_match['eligibility']
         
         # Base eligibility gate penalty
         if not eligibility['is_eligible']:
-            score = 25 # Low baseline score for non-eligible items
-            reasons = eligibility['met_criteria']
+            score = min(job_match['overall_match_pct'], 40)
             return {
                 'score': score,
-                'reasons': reasons,
+                'reasons': eligibility['met_criteria'],
                 'eligibility': eligibility,
-                'match_tier': 'Low Match'
+                'match_tier': 'Low Match',
+                'job_match': job_match
             }
 
-        score = 0
+        score = job_match['overall_match_pct']
         reasons = []
 
-        # Factor 1: Required Skills Match (40% weight)
-        req_skills = list(opportunity.required_skills.all())
-        if req_skills:
-            student_skills = set(student.skills.values_list('name', flat=True))
-            req_skill_names = set(s.name for s in req_skills)
-            matched = student_skills.intersection(req_skill_names)
-            ratio = len(matched) / len(req_skill_names)
-            skill_score = int(ratio * 40)
-            score += skill_score
-            if matched:
-                reasons.append(f"Skills matched: {', '.join(list(matched)[:4])}")
+        if job_match['matched_skills']:
+            reasons.append(f"Skills matched: {', '.join(job_match['matched_skills'][:4])}")
         else:
-            score += 40
             reasons.append("General skills profile aligned")
 
-        # Factor 2: Branch Suitability (20% weight)
-        if opportunity.eligible_departments.exists():
-            if student.department in opportunity.eligible_departments.all():
-                score += 20
-                reasons.append(f"Preferred branch: {student.department.code}")
-        else:
-            score += 20
+        if student.department and opportunity.eligible_departments.exists() and student.department in opportunity.eligible_departments.all():
+            reasons.append(f"Preferred branch: {student.department.code}")
 
-        # Factor 3: CGPA Safety Margin (15% weight)
-        if opportunity.min_cgpa > 0:
-            margin = float(student.cgpa) - float(opportunity.min_cgpa)
-            if margin >= 1.0:
-                score += 15
-                reasons.append(f"Strong academic record (CGPA {student.cgpa:.2f})")
-            elif margin >= 0:
-                score += 12
-                reasons.append(f"Meets CGPA cutoff ({student.cgpa:.2f} >= {opportunity.min_cgpa:.2f})")
-        else:
-            score += 15
-
-        # Factor 4: Preferred Role Match (15% weight)
-        if student.preferred_roles:
-            student_roles_lower = student.preferred_roles.lower()
-            title_lower = opportunity.title.lower()
-            if any(role.strip() in title_lower or title_lower in role.strip() for role in student_roles_lower.split(',') if role.strip()):
-                score += 15
-                reasons.append("Matches your target role preference")
-            else:
-                score += 5
-        else:
-            score += 10
-
-        # Factor 5: Location Preference (10% weight)
-        if student.preferred_locations:
-            student_locs = [l.strip().lower() for l in student.preferred_locations.split(',') if l.strip()]
-            opp_loc = opportunity.location.lower()
-            if any(loc in opp_loc or 'remote' in opp_loc for loc in student_locs):
-                score += 10
-                reasons.append("Matches preferred work location")
-            else:
-                score += 4
-        else:
-            score += 8
-
-        # Cap score at 100
-        score = min(max(score, 10), 99)
-
-        match_tier = 'Top Match' if score >= 85 else ('Strong Match' if score >= 70 else 'Good Match')
+        if opportunity.min_cgpa > 0 and student.cgpa >= opportunity.min_cgpa:
+            reasons.append(f"Meets CGPA cutoff ({student.cgpa:.2f} >= {opportunity.min_cgpa:.2f})")
 
         return {
             'score': score,
             'reasons': reasons,
             'eligibility': eligibility,
-            'match_tier': match_tier
+            'match_tier': job_match['match_tier'],
+            'job_match': job_match
         }
 
     @classmethod
@@ -190,7 +139,7 @@ class SmartRecommendationService:
         Retrieves top recommended opportunities for the student, ordered by match score.
         """
         from opportunities.models import Opportunity
-        active_opps = Opportunity.objects.filter(is_published=True, is_closed=False).select_related('company')
+        active_opps = Opportunity.objects.filter(is_published=True, is_closed=False).select_related('company').prefetch_related('required_skills', 'eligible_departments')
         
         scored_list = []
         for opp in active_opps:
@@ -199,7 +148,178 @@ class SmartRecommendationService:
             opp.match_score = analysis['score']
             opp.match_reasons = analysis['reasons']
             opp.eligibility = analysis['eligibility']
+            opp.job_match = analysis.get('job_match')
+            if opp.job_match:
+                opp.matched_skills = opp.job_match.get('matched_skills', [])
+                opp.missing_skills = opp.job_match.get('missing_skills', [])
+                opp.skill_match_pct = opp.job_match.get('skill_match_pct', 0)
+                opp.match_tier = opp.job_match.get('match_tier', 'Moderate Match')
+                opp.badge_color = opp.job_match.get('badge_color', 'indigo')
             scored_list.append(opp)
 
         scored_list.sort(key=lambda x: x.match_score, reverse=True)
         return scored_list[:limit]
+
+
+class JobProfileMatchService:
+    @classmethod
+    def calculate_job_match(cls, student: StudentProfile, opportunity, resume=None) -> dict:
+        """
+        Performs in-depth comparison between the student's resume (and skills) and a job profile.
+        Returns % match, matched skills, missing skills, and tailored suggestions.
+        """
+        import re
+        from students.services.resume_analyzer import ResumeAnalyzerService
+
+        if resume is None:
+            resume = student.primary_resume
+
+        # 1. Gather resume skills and text
+        resume_skill_names = set()
+        resume_text = ""
+        resume_meta = None
+
+        if resume:
+            resume_meta = {
+                'id': resume.id,
+                'filename': resume.original_filename,
+                'ats_score': resume.ats_score or 0,
+                'uploaded_at': resume.uploaded_at,
+            }
+            # If resume hasn't been parsed yet, run quick parse
+            if not resume.extracted_skills and resume.file:
+                try:
+                    skills, analysis = ResumeAnalyzerService.analyze_resume(resume)
+                    ResumeAnalyzerService.sync_skills_to_student_profile(student, skills)
+                except Exception:
+                    pass
+
+            if resume.extracted_skills:
+                resume_skill_names = set(s['name'].lower() for s in resume.extracted_skills)
+            resume_text = (resume.extracted_text or "").lower()
+
+        # Fallback to student's DB profile skills if no resume or empty extraction
+        db_skills = set(student.skills.values_list('name', flat=True))
+        for s in db_skills:
+            resume_skill_names.add(s.lower())
+
+        # 2. Gather Opportunity Requirements
+        required_skills = list(opportunity.required_skills.all())
+        req_skill_names = [s.name for s in required_skills]
+        job_text = f"{opportunity.title} {opportunity.description} {opportunity.responsibilities}".lower()
+
+        # Skill equivalency / family map for smarter tech stack matching
+        SKILL_EQUIVALENCIES = {
+            'sql': {'postgresql', 'mysql', 'sqlite', 'relational databases', 'oracle', 'sql'},
+            'relational databases': {'postgresql', 'mysql', 'sqlite', 'sql'},
+            'javascript': {'typescript', 'javascript', 'es6', 'react', 'next.js', 'vue.js', 'node.js'},
+            'typescript': {'javascript', 'typescript'},
+            'c++': {'c', 'c++'},
+            'c': {'c++', 'c'},
+            'html': {'html', 'css', 'web development'},
+            'css': {'tailwind css', 'bootstrap', 'css'},
+            'machine learning': {'deep learning', 'pytorch', 'tensorflow', 'scikit-learn', 'cnn', 'nlp'},
+            'deep learning': {'machine learning', 'pytorch', 'tensorflow', 'cnn'},
+        }
+
+        matched_skills = []
+        missing_skills = []
+
+        for req in req_skill_names:
+            req_lower = req.lower()
+            # Direct match
+            is_matched = (
+                req_lower in resume_skill_names
+                or (resume_text and bool(re.search(r'\b' + re.escape(req_lower) + r'\b', resume_text)))
+            )
+
+            # Equivalency / tech stack overlap match
+            if not is_matched and req_lower in SKILL_EQUIVALENCIES:
+                fam = SKILL_EQUIVALENCIES[req_lower]
+                if any(f in resume_skill_names for f in fam):
+                    is_matched = True
+
+            if is_matched:
+                matched_skills.append(req)
+            else:
+                missing_skills.append(req)
+
+        # 3. Calculate Skill Match %
+        if req_skill_names:
+            skill_match_pct = int((len(matched_skills) / len(req_skill_names)) * 100)
+        else:
+            # If no explicit skills tagged, check general overlap
+            skill_match_pct = 85
+
+        # 4. Calculate Description / Keyword Match %
+        # Tokenize job technical keywords
+        job_words = set(re.findall(r'[a-zA-Z\+\#]{3,}', job_text))
+        stop_words = {'the', 'and', 'for', 'with', 'that', 'this', 'from', 'have', 'will', 'are', 'you', 'our', 'all', 'your', 'working', 'responsibilities', 'qualifications', 'requirements', 'about', 'company', 'candidate', 'experience', 'knowledge'}
+        job_keywords = {w for w in job_words if w not in stop_words and len(w) > 3}
+
+        if job_keywords and resume_text:
+            resume_words = set(re.findall(r'[a-zA-Z\+\#]{3,}', resume_text))
+            keyword_overlap = len(job_keywords.intersection(resume_words))
+            keyword_match_pct = min(int((keyword_overlap / min(len(job_keywords), 25)) * 100), 100)
+        else:
+            keyword_match_pct = skill_match_pct
+
+        # 5. Check Academic Eligibility
+        eligibility = OpportunityEligibilityService.check_eligibility(student, opportunity)
+
+        # 6. Compute Overall Composite % Match
+        if eligibility['is_eligible']:
+            composite_score = int((skill_match_pct * 0.60) + (keyword_match_pct * 0.20) + 20)
+            # Add CGPA bonus if well above cutoff
+            if opportunity.min_cgpa > 0 and (float(student.cgpa) - float(opportunity.min_cgpa)) >= 1.0:
+                composite_score += 5
+        else:
+            composite_score = min(int(skill_match_pct * 0.4), 38)
+
+        overall_match_pct = min(max(composite_score, 15), 98)
+
+        # 7. Generate Targeted Tailoring Suggestions
+        recommendations = []
+        if missing_skills:
+            missing_preview = ", ".join(missing_skills[:3])
+            recommendations.append(f"Add projects or coursework demonstrating '{missing_preview}' to increase role compatibility")
+        if resume_meta and resume_meta.get('ats_score', 0) < 75:
+            recommendations.append("Enhance your resume's ATS score with quantified impact statements (e.g., % speedup, user metrics)")
+        if not student.github_url and ('software' in opportunity.title.lower() or 'developer' in opportunity.title.lower()):
+            recommendations.append("Attach your GitHub profile link to showcase public code repositories to recruiters")
+        if not recommendations:
+            recommendations.append("Excellent alignment with role requirements! Highlight your flagship project in the interview")
+
+        # 8. Match Tier
+        if overall_match_pct >= 80:
+            match_tier = 'Top Match'
+            badge_color = 'emerald'
+        elif overall_match_pct >= 65:
+            match_tier = 'Strong Match'
+            badge_color = 'indigo'
+        elif overall_match_pct >= 50:
+            match_tier = 'Moderate Match'
+            badge_color = 'blue'
+        else:
+            match_tier = 'Low Match'
+            badge_color = 'slate'
+
+        # Extra skills from resume not specifically required
+        extra_skills = [s for s in resume_skill_names if s.title() not in matched_skills][:8]
+
+        return {
+            'overall_match_pct': overall_match_pct,
+            'skill_match_pct': skill_match_pct,
+            'keyword_match_pct': keyword_match_pct,
+            'matched_skills': matched_skills,
+            'missing_skills': missing_skills,
+            'matched_skills_count': len(matched_skills),
+            'required_skills_count': len(req_skill_names),
+            'extra_skills': [s.title() for s in extra_skills],
+            'match_tier': match_tier,
+            'badge_color': badge_color,
+            'recommendations': recommendations,
+            'eligibility': eligibility,
+            'resume': resume_meta,
+            'has_resume': resume is not None,
+        }

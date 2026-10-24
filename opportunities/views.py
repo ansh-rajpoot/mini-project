@@ -20,6 +20,7 @@ def student_opportunity_list(request):
     work_mode = request.GET.get('work_mode', '').strip()
     department_filter = request.GET.get('dept', '').strip()
     eligible_only = request.GET.get('eligible_only', '') == '1'
+    high_match = request.GET.get('high_match', '') == '1'
 
     opps = Opportunity.objects.filter(is_published=True, is_closed=False).select_related('company').prefetch_related('required_skills', 'eligible_departments')
 
@@ -49,15 +50,25 @@ def student_opportunity_list(request):
         opp.match_analysis = analysis
         opp.is_saved = opp.id in saved_ids
         opp.is_applied = opp.id in applied_ids
+        job_match = analysis.get('job_match', {})
+        opp.matched_skills = job_match.get('matched_skills', [])
+        opp.missing_skills = job_match.get('missing_skills', [])
+        opp.skill_match_pct = job_match.get('skill_match_pct', 0)
+        opp.match_tier = analysis.get('match_tier', 'Moderate Match')
         
         if eligible_only and not analysis['eligibility']['is_eligible']:
             continue
+        if high_match and analysis['score'] < 60:
+            continue
+
         evaluated_opps.append(opp)
 
-    # Sort by match score descending
+    # Sort by match score descending (best resume matches first)
     evaluated_opps.sort(key=lambda x: x.match_analysis['score'], reverse=True)
 
     departments = Department.objects.all()
+    primary_resume = profile.primary_resume
+    tech_knowledge = primary_resume.analysis_summary.get('tech_knowledge') if primary_resume else None
 
     context = {
         'opportunities': evaluated_opps,
@@ -66,10 +77,13 @@ def student_opportunity_list(request):
         'work_mode': work_mode,
         'dept_filter': department_filter,
         'eligible_only': eligible_only,
+        'high_match': high_match,
         'departments': departments,
         'job_type_choices': Opportunity.JobType.choices,
         'work_mode_choices': Opportunity.WorkMode.choices,
         'total_count': len(evaluated_opps),
+        'primary_resume': primary_resume,
+        'tech_knowledge': tech_knowledge,
     }
     return render(request, 'student/opportunities/list.html', context)
 
@@ -82,10 +96,12 @@ def student_opportunity_detail(request, slug):
     analysis = SmartRecommendationService.calculate_match_score(profile, opp)
     existing_application = Application.objects.filter(student=profile, opportunity=opp).first()
     is_saved = SavedOpportunity.objects.filter(student=profile, opportunity=opp).exists()
+    job_match = analysis.get('job_match') or JobProfileMatchService.calculate_job_match(profile, opp)
 
     context = {
         'opp': opp,
         'analysis': analysis,
+        'job_match': job_match,
         'eligibility': analysis['eligibility'],
         'existing_application': existing_application,
         'is_saved': is_saved,

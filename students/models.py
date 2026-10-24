@@ -203,6 +203,14 @@ class Resume(models.Model):
     original_filename = models.CharField(max_length=255)
     is_primary = models.BooleanField(default=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)
+    
+    # Resume Analyzer Extracted Data
+    extracted_text = models.TextField('Extracted Raw Text', blank=True, default='')
+    extracted_skills = models.JSONField('Extracted Skills', default=list, blank=True)
+    skills_count = models.PositiveIntegerField('Extracted Skills Count', default=0)
+    ats_score = models.PositiveIntegerField('ATS Readiness Score (0-100)', default=0)
+    analysis_summary = models.JSONField('Analysis Breakdown & Insights', default=dict, blank=True)
+    parsed_at = models.DateTimeField('Last Analyzed At', null=True, blank=True)
 
     class Meta:
         ordering = ['-uploaded_at']

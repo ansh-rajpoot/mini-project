@@ -16,6 +16,10 @@ urlpatterns = [
     path('internships/<int:pk>/delete/', views.delete_internship_view, name='delete_internship'),
     path('resumes/', views.resume_manager_view, name='resumes'),
     path('resumes/<int:pk>/set-primary/', views.set_primary_resume_view, name='set_primary_resume'),
+    path('resumes/<int:pk>/analyze/', views.analyze_resume_view, name='analyze_resume'),
+    path('resumes/sync-skills/', views.sync_resume_skills_view, name='sync_resume_skills'),
     path('resumes/<int:pk>/delete/', views.delete_resume_view, name='delete_resume'),
     path('resumes/<int:pk>/download/', views.download_resume_view, name='download_resume'),
+    path('resume-analyzer/', views.resume_analyzer_view, name='resume_analyzer'),
+    path('api/job-match/', views.api_job_match_view, name='api_job_match'),
 ]

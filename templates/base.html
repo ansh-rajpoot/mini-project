@@ -126,9 +126,14 @@
                     <i data-lucide="send" class="w-4 h-4"></i>
                     <span>My Applications</span>
                 </a>
-                <a href="{% url 'students:resumes' %}" class="sidebar-link flex items-center gap-3 px-3 py-2 text-sm font-medium {% if 'resumes' in request.path %}active{% endif %}">
+                <a href="{% url 'students:resumes' %}" class="sidebar-link flex items-center gap-3 px-3 py-2 text-sm font-medium {% if request.resolver_match.view_name == 'students:resumes' %}active{% endif %}">
                     <i data-lucide="file-text" class="w-4 h-4"></i>
                     <span>Resume Manager</span>
+                </a>
+                <a href="{% url 'students:resume_analyzer' %}" class="sidebar-link flex items-center gap-3 px-3 py-2 text-sm font-medium {% if request.resolver_match.view_name == 'students:resume_analyzer' %}active{% endif %}">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                    <span>Resume Analyzer</span>
+                    <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded-md bg-indigo-500/30 text-indigo-300 font-bold">AI</span>
                 </a>
                 <a href="{% url 'students:profile' %}" class="sidebar-link flex items-center gap-3 px-3 py-2 text-sm font-medium {% if 'profile' in request.path and 'settings' not in request.path %}active{% endif %}">
                     <i data-lucide="user-check" class="w-4 h-4"></i>

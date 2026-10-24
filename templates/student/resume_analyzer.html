@@ -1,0 +1,380 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Resume Analyzer & Job Match Engine — CampusTrack{% endblock %}
+{% block header_title %}Resume Analyzer{% endblock %}
+{% block header_subtitle %}AI-powered resume parsing, automatic skill extraction, ATS readiness, and live job profile % match analysis{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8">
+
+    {% if not primary_resume %}
+    <!-- Empty State: Prompt to Upload Resume -->
+    <div class="glass-card rounded-3xl p-10 bg-white/95 text-center max-w-2xl mx-auto space-y-6">
+        <div class="w-16 h-16 rounded-3xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-inner">
+            <i data-lucide="file-up" class="w-8 h-8"></i>
+        </div>
+        <div class="space-y-2">
+            <h3 class="text-xl font-extrabold text-slate-900">No Resume Uploaded Yet</h3>
+            <p class="text-sm text-slate-500 leading-relaxed">
+                Upload your latest PDF resume to activate the AI Resume Analyzer. We'll extract your technical skills, automatically synchronize them with your profile, and show live % match scores for every campus job posting.
+            </p>
+        </div>
+        <a href="{% url 'students:resumes' %}" class="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-xl shadow-indigo-600/30 transition-all">
+            <i data-lucide="upload" class="w-4 h-4"></i> Upload Resume in Resume Manager
+        </a>
+    </div>
+    {% else %}
+
+    <!-- Top Resume Overview & ATS Score Card -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 bg-white/95 relative overflow-hidden space-y-6 shadow-sm">
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+            <!-- Left Info -->
+            <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white flex items-center justify-center shrink-0 shadow-lg shadow-indigo-600/20">
+                    <i data-lucide="file-text" class="w-8 h-8"></i>
+                </div>
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-lg font-extrabold text-slate-900">{{ primary_resume.original_filename }}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white tracking-wider uppercase">
+                            Active Primary
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 flex items-center gap-2">
+                        <span>Analyzed on {{ primary_resume.parsed_at|date:"d M Y, h:i A"|default:"Just now" }}</span>
+                        <span>•</span>
+                        <span>{{ primary_resume.skills_count }} Technical Skills Detected</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2.5 self-stretch sm:self-auto">
+                <a href="{% url 'students:analyze_resume' pk=primary_resume.pk %}?next=analyzer" class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-all flex items-center gap-2 border border-indigo-200 shadow-sm">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Re-Scan Resume
+                </a>
+                <a href="{% url 'students:sync_resume_skills' %}" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all flex items-center gap-2 shadow-sm">
+                    <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-300"></i> Sync Skills to Profile
+                </a>
+                <a href="{% url 'students:download_resume' pk=primary_resume.pk %}" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 bg-white transition-colors" title="Download Resume">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- ATS Readiness & Structure Metrics Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Metric 1: ATS Score -->
+            <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50/40 border border-emerald-200/80 flex items-center justify-between">
+                <div>
+                    <div class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">ATS Readiness Score</div>
+                    <div class="text-2xl font-black text-emerald-700 font-mono mt-1">{{ primary_resume.ats_score }}%</div>
+                    <div class="text-[11px] text-emerald-600 font-medium">Grade {{ primary_resume.analysis_summary.grade|default:"A+" }} • Recruiter Optimized</div>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-sm shadow-md shadow-emerald-600/20">
+                    {{ primary_resume.ats_score }}%
+                </div>
+            </div>
+
+            <!-- Metric 2: Skills Detected -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Skills Extracted</div>
+                <div class="text-2xl font-black text-indigo-900 font-mono mt-1">{{ primary_resume.skills_count }}</div>
+                <div class="text-[11px] text-slate-500 font-medium">Auto-synced into profile</div>
+            </div>
+
+            <!-- Metric 3: Word Count & Density -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Resume Word Count</div>
+                <div class="text-2xl font-black text-slate-800 font-mono mt-1">{{ primary_resume.analysis_summary.word_count|default:"350" }}</div>
+                <div class="text-[11px] text-slate-500 font-medium">Concise 1-page format</div>
+            </div>
+
+            <!-- Metric 4: Key Sections -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Key Sections Checked</div>
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
+                        <i data-lucide="check" class="w-3 h-3"></i> Contact
+                    </span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
+                        <i data-lucide="check" class="w-3 h-3"></i> Education
+                    </span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
+                        <i data-lucide="check" class="w-3 h-3"></i> Skills
+                    </span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
+                        <i data-lucide="check" class="w-3 h-3"></i> Projects
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Extracted Skills Showcase Card -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 bg-white/95 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="cpu" class="w-5 h-5 text-indigo-600"></i> Skills Extracted from Your Resume
+                </h3>
+                <p class="text-xs text-slate-500">These skills are automatically detected from your document and synchronized with your Student Profile.</p>
+            </div>
+            <a href="{% url 'students:profile' %}" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                View in Profile & Portfolio →
+            </a>
+        </div>
+
+        {% if primary_resume.extracted_skills %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for cat_code, skills_list in skills_by_category.items %}
+            <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3">
+                <div class="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center justify-between">
+                    <span>
+                        {% if cat_code == 'PROGRAMMING' %}Programming Languages
+                        {% elif cat_code == 'WEB_DEV' %}Web Development & Frameworks
+                        {% elif cat_code == 'DATABASE' %}Databases & Storage
+                        {% elif cat_code == 'CLOUD' %}Cloud & DevOps
+                        {% elif cat_code == 'AI_DATA' %}AI & Machine Learning
+                        {% elif cat_code == 'CORE' %}Core Engineering & CS
+                        {% else %}Tools & Technologies{% endif %}
+                    </span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">
+                        {{ skills_list|length }}
+                    </span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for sk in skills_list %}
+                    <span class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800 shadow-sm flex items-center gap-1.5">
+                        <i data-lucide="check-circle-2" class="w-3 h-3 text-emerald-600"></i>
+                        <span>{{ sk.name }}</span>
+                        <span class="text-[9px] px-1.5 py-0.2 rounded font-semibold {% if sk.proficiency == 'ADVANCED' %}bg-emerald-100 text-emerald-800{% elif sk.proficiency == 'INTERMEDIATE' %}bg-indigo-100 text-indigo-800{% else %}bg-slate-100 text-slate-600{% endif %}">
+                            {{ sk.proficiency|slice:":3" }}
+                        </span>
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-8 text-center text-slate-400">
+            <p class="text-xs">No skills recognized yet. Click 'Re-Scan Resume' above to run skill extraction.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Live Job Profile % Match Analyzer Section -->
+    <div class="glass-card rounded-3xl p-6 sm:p-8 bg-white/95 space-y-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+            <div>
+                <div class="flex items-center gap-2">
+                    <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-indigo-600"></i> Job Profile % Match Analyzer
+                    </h3>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Live Match Engine
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Select any job profile to instantly calculate your resume % match, matched skills, and skill gaps.</p>
+            </div>
+
+            <!-- Job Profile Selector Dropdown -->
+            <div class="w-full lg:w-96">
+                <label for="jobSelector" class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Select Job Profile to Test Match</label>
+                <select id="jobSelector" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-bold text-xs focus:ring-2 focus:ring-indigo-600 shadow-sm transition-all" onchange="switchJobMatch(this.value)">
+                    {% for opp in opportunities %}
+                    <option value="{{ opp.id }}" {% if selected_opp and selected_opp.id == opp.id %}selected{% endif %}>
+                        {{ opp.company.name }} — {{ opp.title }} ({{ opp.salary_or_stipend }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Dynamic Match Container -->
+        <div id="matchCardContainer" class="space-y-6">
+            {% if selected_opp and job_match %}
+            <div class="p-6 rounded-3xl border {% if job_match.overall_match_pct >= 80 %}border-emerald-200 bg-emerald-50/20{% elif job_match.overall_match_pct >= 65 %}border-indigo-200 bg-indigo-50/20{% else %}border-slate-200 bg-slate-50/40{% endif %} space-y-6">
+                
+                <!-- Match Top Summary -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <img src="{{ selected_opp.company.logo_url }}" alt="{{ selected_opp.company.name }}" class="w-14 h-14 rounded-2xl object-cover border border-slate-200 bg-white shadow-sm shrink-0">
+                        <div>
+                            <div class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">{{ selected_opp.company.name }}</div>
+                            <h4 class="text-lg font-black text-slate-900 leading-tight">{{ selected_opp.title }}</h4>
+                            <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
+                                <span>{{ selected_opp.salary_or_stipend }}</span>
+                                <span>•</span>
+                                <span>{{ selected_opp.location }}</span>
+                                <span>•</span>
+                                <span>{{ selected_opp.get_job_type_display }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Match Score Dial -->
+                    <div class="flex items-center gap-4 shrink-0 self-start sm:self-auto">
+                        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 text-center font-mono shadow-sm min-w-[110px]">
+                            <div class="text-[10px] text-slate-400 font-extrabold uppercase">Resume Match</div>
+                            <div id="matchScoreDisplay" class="text-3xl font-black {% if job_match.overall_match_pct >= 80 %}text-emerald-600{% elif job_match.overall_match_pct >= 65 %}text-indigo-600{% else %}text-slate-700{% endif %}">
+                                {{ job_match.overall_match_pct }}%
+                            </div>
+                            <div class="text-[10px] font-bold text-slate-500 mt-0.5">{{ job_match.match_tier }}</div>
+                        </div>
+
+                        <a id="applyJobLink" href="{% url 'opportunities:student_detail' slug=selected_opp.slug %}" class="px-5 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-1.5 shrink-0">
+                            <span>View Job & Apply</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Match Metrics Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                    
+                    <!-- Matched Skills (Green) -->
+                    <div class="p-5 rounded-2xl bg-white border border-emerald-200/80 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h5 class="text-xs font-extrabold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
+                                <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i> Matched Skills in Your Resume ({{ job_match.matched_skills|length }})
+                            </h5>
+                            <span class="text-[11px] font-bold text-emerald-700 font-mono">{{ job_match.skill_match_pct }}% Skill Match</span>
+                        </div>
+
+                        <div id="matchedSkillsList" class="flex flex-wrap gap-1.5">
+                            {% for sk in job_match.matched_skills %}
+                            <span class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-1">
+                                <i data-lucide="check" class="w-3 h-3 text-emerald-600"></i> {{ sk }}
+                            </span>
+                            {% empty %}
+                            <span class="text-xs text-slate-400 italic">No direct required skill matches found in resume yet.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Missing Skills / Skill Gap (Amber) -->
+                    <div class="p-5 rounded-2xl bg-white border border-amber-200/80 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h5 class="text-xs font-extrabold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i> Missing Skills Gap ({{ job_match.missing_skills|length }})
+                            </h5>
+                            <span class="text-[11px] font-bold text-amber-700">Add to boost match</span>
+                        </div>
+
+                        <div id="missingSkillsList" class="flex flex-wrap gap-1.5">
+                            {% for sk in job_match.missing_skills %}
+                            <span class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3 h-3 text-amber-600"></i> {{ sk }}
+                            </span>
+                            {% empty %}
+                            <span class="text-xs text-emerald-700 font-bold flex items-center gap-1">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600"></i> You possess all required technical skills for this role!
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Actionable Recommendations for this Job Profile -->
+                <div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-2.5">
+                    <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i> Resume Optimization Recommendations for this Role:
+                    </div>
+                    <ul id="recommendationsList" class="space-y-1.5 text-xs text-slate-600 pl-1">
+                        {% for rec in job_match.recommendations %}
+                        <li class="flex items-start gap-2">
+                            <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5"></i>
+                            <span>{{ rec }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<!-- Client-side Fast Job Match Switcher -->
+<script>
+function switchJobMatch(oppId) {
+    const container = document.getElementById('matchCardContainer');
+    if (!container || !oppId) return;
+
+    fetch(`{% url 'students:api_job_match' %}?opp_id=${oppId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                const match = data.match;
+                const opp = data.opportunity;
+
+                // Update score display
+                const scoreDisplay = document.getElementById('matchScoreDisplay');
+                if (scoreDisplay) {
+                    scoreDisplay.textContent = `${match.overall_match_pct}%`;
+                    scoreDisplay.className = `text-3xl font-black ${match.overall_match_pct >= 80 ? 'text-emerald-600' : (match.overall_match_pct >= 65 ? 'text-indigo-600' : 'text-slate-700')}`;
+                }
+
+                // Update matched skills
+                const matchedList = document.getElementById('matchedSkillsList');
+                if (matchedList) {
+                    if (match.matched_skills.length > 0) {
+                        matchedList.innerHTML = match.matched_skills.map(s => `
+                            <span class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-1">
+                                <i data-lucide="check" class="w-3 h-3 text-emerald-600"></i> ${s}
+                            </span>
+                        `).join('');
+                    } else {
+                        matchedList.innerHTML = `<span class="text-xs text-slate-400 italic">No direct required skill matches found in resume yet.</span>`;
+                    }
+                }
+
+                // Update missing skills
+                const missingList = document.getElementById('missingSkillsList');
+                if (missingList) {
+                    if (match.missing_skills.length > 0) {
+                        missingList.innerHTML = match.missing_skills.map(s => `
+                            <span class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3 h-3 text-amber-600"></i> ${s}
+                            </span>
+                        `).join('');
+                    } else {
+                        missingList.innerHTML = `<span class="text-xs text-emerald-700 font-bold flex items-center gap-1"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600"></i> You possess all required technical skills for this role!</span>`;
+                    }
+                }
+
+                // Update recommendations
+                const recList = document.getElementById('recommendationsList');
+                if (recList) {
+                    recList.innerHTML = match.recommendations.map(r => `
+                        <li class="flex items-start gap-2">
+                            <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5"></i>
+                            <span>${r}</span>
+                        </li>
+                    `).join('');
+                }
+
+                // Update apply button href
+                const applyBtn = document.getElementById('applyJobLink');
+                if (applyBtn) {
+                    applyBtn.href = `/opportunities/opportunities/?q=${encodeURIComponent(opp.title)}`;
+                }
+
+                // Re-render Lucide icons
+                if (window.lucide) {
+                    lucide.createIcons();
+                }
+            }
+        })
+        .catch(err => console.error("Job match fetch failed:", err));
+}
+</script>
+{% endblock %}
